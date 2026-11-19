@@ -27,26 +27,52 @@ function Projects() {
       setLoading(true);
       setError("");
 
+      // 1. Fetch all workspaces
       const organizationResponse = await api.get("/organizations");
 
-      const organizations = organizationResponse.data.organizations;
+      const organizations = organizationResponse.data.organizations || [];
+
+      console.log("ALL ORGANIZATIONS:", organizations);
+
+      // 2. Get the saved workspace ID
+      const savedOrganizationId = localStorage.getItem(
+        "teamflowOrganizationId",
+      );
+
+      console.log("SAVED WORKSPACE ID:", savedOrganizationId);
 
       if (organizations.length === 0) {
+        setOrganization(null);
         setProjects([]);
         return;
       }
 
-      const currentOrganization = organizations[0];
+      // 3. Find the selected workspace
+      const currentOrganization =
+        organizations.find(
+          (item) => String(item.id) === String(savedOrganizationId),
+        ) || organizations[0];
+
+      console.log("SELECTED WORKSPACE:", currentOrganization);
 
       setOrganization(currentOrganization);
 
+      localStorage.setItem(
+        "teamflowOrganizationId",
+        String(currentOrganization.id),
+      );
+
+      // 4. Fetch projects for that workspace
       const projectsResponse = await api.get(
         `/organizations/${currentOrganization.id}/projects`,
       );
 
+      console.log("PROJECTS API RESPONSE:", projectsResponse.data);
+
       setProjects(projectsResponse.data.projects || []);
     } catch (error) {
       console.error("Projects error:", error);
+      console.error("API ERROR RESPONSE:", error.response?.data);
 
       setError(error.response?.data?.message || "Failed to load projects");
     } finally {

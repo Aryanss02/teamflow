@@ -65,33 +65,60 @@ function Project() {
       setLoading(true);
       setError("");
 
-      // Get organizations
+      // 1. Fetch all organizations
       const organizationResponse = await api.get("/organizations");
 
       const organizations = organizationResponse.data.organizations || [];
 
+      console.log("ALL ORGANIZATIONS:", organizations);
+
       if (organizations.length === 0) {
+        setOrganization(null);
+        setProject(null);
+        setTasks([]);
+        setMembers([]);
         setError("No organization found.");
         return;
       }
 
-      const currentOrganization = organizations[0];
+      // 2. Read the selected workspace from localStorage
+      const savedOrganizationId = localStorage.getItem(
+        "teamflowOrganizationId",
+      );
+
+      console.log("SAVED WORKSPACE ID:", savedOrganizationId);
+
+      // 3. Find the selected workspace
+      const currentOrganization =
+        organizations.find(
+          (item) => String(item.id) === String(savedOrganizationId),
+        ) || organizations[0];
+
+      console.log("SELECTED WORKSPACE:", currentOrganization);
 
       setOrganization(currentOrganization);
 
-      // Get project
+      // Keep the selected workspace saved
+      localStorage.setItem(
+        "teamflowOrganizationId",
+        String(currentOrganization.id),
+      );
+
+      // 4. Fetch project from the selected workspace
       const projectResponse = await api.get(
         `/organizations/${currentOrganization.id}/projects/${projectId}`,
       );
 
+      console.log("PROJECT RESPONSE:", projectResponse.data);
+
       setProject(projectResponse.data.project);
 
-      // Get tasks
+      // 5. Fetch project tasks
       const tasksResponse = await api.get(`/projects/${projectId}/tasks`);
 
       setTasks(tasksResponse.data.tasks || []);
 
-      // Get organization members
+      // 6. Fetch members of the selected workspace
       const membersResponse = await api.get(
         `/organizations/${currentOrganization.id}/members`,
       );
@@ -99,6 +126,7 @@ function Project() {
       setMembers(membersResponse.data.members || []);
     } catch (error) {
       console.error("Project error:", error);
+      console.error("API ERROR:", error.response?.data);
 
       setError(error.response?.data?.message || "Failed to load project");
     } finally {
@@ -266,6 +294,29 @@ function Project() {
       console.error("Delete task error:", error);
 
       setError(error.response?.data?.message || "Failed to delete task");
+    }
+  };
+
+  const handleDeleteProject = async () => {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${project.name}"? This action cannot be undone.`,
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setError("");
+
+      // Replace this endpoint if your backend DELETE route is different.
+      await api.delete(
+        `/organizations/${organization.id}/projects/${projectId}`,
+      );
+
+      navigate("/projects");
+    } catch (error) {
+      console.error("Delete project error:", error);
+
+      setError(error.response?.data?.message || "Failed to delete project");
     }
   };
 
@@ -598,6 +649,7 @@ function Project() {
               </div>
 
               <div className="flex gap-3">
+                {/* Project header */}
                 <button
                   onClick={() => {
                     setAiAnswer("");
@@ -621,6 +673,13 @@ function Project() {
                   className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
                 >
                   + New task
+                </button>
+
+                <button
+                  onClick={handleDeleteProject}
+                  className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-100"
+                >
+                  Delete Project
                 </button>
               </div>
             </div>

@@ -20,6 +20,16 @@ function Login() {
     });
   };
 
+  // Fill demo account credentials
+  const handleUseDemo = () => {
+    setFormData({
+      email: "aryan@gmail.com",
+      password: "aryan123",
+    });
+
+    setError("");
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -79,7 +89,7 @@ function Login() {
             </div>
           )}
 
-          {/* Form */}
+          {/* Login Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
             {/* Email */}
             <div>
@@ -134,6 +144,54 @@ function Login() {
               {loading ? "Signing in..." : "Sign in"}
             </button>
           </form>
+
+          {/* Demo credentials */}
+          <div className="mt-6 rounded-xl border border-indigo-100 bg-indigo-50/70 p-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-800">
+                Try TeamFlow Demo
+              </h3>
+
+              <span className="rounded-full bg-indigo-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-indigo-600">
+                Demo account
+              </span>
+            </div>
+
+            <p className="mt-1 text-xs leading-5 text-slate-500">
+              Explore TeamFlow using our demo account.
+            </p>
+
+            {/* Demo email */}
+            <div className="mt-3 space-y-2">
+              <div className="rounded-lg bg-white px-3 py-2">
+                <p className="text-[10px] font-semibold uppercase text-slate-400">
+                  Email
+                </p>
+
+                <p className="text-xs font-medium text-slate-700">
+                  aryan@gmail.com
+                </p>
+              </div>
+
+              {/* Demo password */}
+              <div className="rounded-lg bg-white px-3 py-2">
+                <p className="text-[10px] font-semibold uppercase text-slate-400">
+                  Password
+                </p>
+
+                <p className="text-xs font-medium text-slate-700">aryan123</p>
+              </div>
+            </div>
+
+            {/* Use demo credentials */}
+            <button
+              type="button"
+              onClick={handleUseDemo}
+              className="mt-3 w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-700"
+            >
+              Use demo credentials
+            </button>
+          </div>
 
           {/* Register */}
           <p className="mt-7 text-center text-sm text-slate-500">
