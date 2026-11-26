@@ -143,34 +143,41 @@ router.post(
 
 
 // GET ALL TASKS FOR A PROJECT
-async (req, res) => {
-  try {
-    const projectId = req.params.projectId;
-    const cacheKey = `project:${projectId}:tasks`;
-
-    const data = await getOrSetCache(cacheKey, 60, async () => {
-      const result = await pool.query(
-        `SELECT *
-         FROM tasks
-         WHERE project_id = $1
-         ORDER BY created_at DESC`,
-        [projectId]
-      );
+router.get(
+  "/projects/:projectId/tasks",
+  authenticate,
+  async (req, res) => {
+    try {
+      const projectId = req.params.projectId;
+      const cacheKey = `project:${projectId}:tasks`;
+  
+      const data = await getOrSetCache(cacheKey, 60, async () => {
+        const result = await pool.query(
+          `SELECT *
+           FROM tasks
+           WHERE project_id = $1
+           ORDER BY created_at DESC`,
+          [projectId]
+        );
 
       return { tasks: result.rows };
     });
 
-    res.json(data);
-  } catch (error) {
-    console.error("Get tasks error:", error.message);
-    res.status(500).json({ message: "Failed to fetch tasks" });
+      res.json(data);
+    } catch (error) {
+      console.error("Get tasks error:", error.message);
+      res.status(500).json({ message: "Failed to fetch tasks" });
   }
 }
+  );
 
 
 
 
 // GET SINGLE TASK
+  router.get(
+  "/projects/:projectId/tasks/:taskId",
+  authenticate,
 async (req, res) => {
   try {
     const projectId = req.params.projectId;
@@ -200,6 +207,7 @@ async (req, res) => {
     res.status(500).json({ message: "Failed to fetch task" });
   }
 }
+    );
 
 
 
