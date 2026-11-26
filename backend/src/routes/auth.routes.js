@@ -82,8 +82,6 @@ router.post("/register", async (req, res) => {
 
 //<<-----------------------------------------------LOGIN--------------------------------------------------->>
 router.post("/login", async (req, res) => {
-   console.log("LOGIN BODY:", req.body);
-  console.log("LOGIN CONTENT TYPE:", req.headers["content-type"]);
   try {
     const { email, password } = req.body;
 

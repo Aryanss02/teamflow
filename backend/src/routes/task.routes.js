@@ -2,6 +2,8 @@ const express = require("express");
 
 const pool = require("../config/db");
 const authenticate = require("../middleware/auth.middleware");
+const { getOrSetCache } = require("../utils/cache");
+const redis = require("../config/redis");
 
 const router = express.Router();
 
@@ -121,6 +123,7 @@ router.post(
           due_date || null,
         ]
       );
+      await redis.del(`project:${req.params.projectId}:tasks`);
 
       res.status(201).json({
         message: "Task created successfully",
@@ -140,158 +143,63 @@ router.post(
 
 
 // GET ALL TASKS FOR A PROJECT
-router.get(
-  "/projects/:projectId/tasks",
-  authenticate,
-  async (req, res) => {
-    try {
-      const { projectId } = req.params;
+async (req, res) => {
+  try {
+    const projectId = req.params.projectId;
+    const cacheKey = `project:${projectId}:tasks`;
 
-      // Check whether project exists
-      const projectResult = await pool.query(
-        `SELECT id, organization_id
-         FROM projects
-         WHERE id = $1`,
-        [projectId]
-      );
-
-      if (projectResult.rows.length === 0) {
-        return res.status(404).json({
-          message: "Project not found",
-        });
-      }
-
-      const project = projectResult.rows[0];
-
-      // Check whether user belongs to project's organization
-      const membershipResult = await pool.query(
-        `SELECT role
-         FROM memberships
-         WHERE user_id = $1
-         AND organization_id = $2`,
-        [req.user.id, project.organization_id]
-      );
-
-      if (membershipResult.rows.length === 0) {
-        return res.status(403).json({
-          message: "You are not a member of this organization",
-        });
-      }
-
+    const data = await getOrSetCache(cacheKey, 60, async () => {
       const result = await pool.query(
-        `SELECT
-           id,
-           project_id,
-           title,
-           description,
-           status,
-           priority,
-           assigned_to,
-           created_by,
-           due_date,
-           created_at,
-           updated_at
+        `SELECT *
          FROM tasks
          WHERE project_id = $1
          ORDER BY created_at DESC`,
         [projectId]
       );
 
-      res.json({
-        projectId: Number(projectId),
-        tasks: result.rows,
-      });
-    } catch (error) {
-      console.error("Get tasks error:", error);
+      return { tasks: result.rows };
+    });
 
-      res.status(500).json({
-        message: "Server error",
-      });
-    }
+    res.json(data);
+  } catch (error) {
+    console.error("Get tasks error:", error.message);
+    res.status(500).json({ message: "Failed to fetch tasks" });
   }
-);
+}
 
 
 
 
 // GET SINGLE TASK
-router.get(
-  "/projects/:projectId/tasks/:taskId",
-  authenticate,
-  async (req, res) => {
-    try {
-      const { projectId, taskId } = req.params;
+async (req, res) => {
+  try {
+    const projectId = req.params.projectId;
+    const taskId = req.params.taskId;
+    const cacheKey = `project:${projectId}:task:${taskId}`;
 
-      // Check whether project exists
-      const projectResult = await pool.query(
-        `SELECT id, organization_id
-         FROM projects
-         WHERE id = $1`,
-        [projectId]
-      );
-
-      if (projectResult.rows.length === 0) {
-        return res.status(404).json({
-          message: "Project not found",
-        });
-      }
-
-      const project = projectResult.rows[0];
-
-      // Check whether user belongs to project's organization
-      const membershipResult = await pool.query(
-        `SELECT role
-         FROM memberships
-         WHERE user_id = $1
-         AND organization_id = $2`,
-        [req.user.id, project.organization_id]
-      );
-
-      if (membershipResult.rows.length === 0) {
-        return res.status(403).json({
-          message: "You are not a member of this organization",
-        });
-      }
-
-      // Get task
+    const data = await getOrSetCache(cacheKey, 60, async () => {
       const result = await pool.query(
-        `SELECT
-           id,
-           project_id,
-           title,
-           description,
-           status,
-           priority,
-           assigned_to,
-           created_by,
-           due_date,
-           created_at,
-           updated_at
+        `SELECT *
          FROM tasks
-         WHERE id = $1
-         AND project_id = $2`,
+         WHERE id = $1 AND project_id = $2`,
         [taskId, projectId]
       );
 
-      if (result.rows.length === 0) {
-        return res.status(404).json({
-          message: "Task not found",
-        });
-      }
+      if (result.rows.length === 0) return null;
 
-      res.json({
-        task: result.rows[0],
-      });
-    } catch (error) {
-      console.error("Get task error:", error);
+      return { task: result.rows[0] };
+    });
 
-      res.status(500).json({
-        message: "Server error",
-      });
+    if (!data) {
+      return res.status(404).json({ message: "Task not found" });
     }
-  }
-);
 
+    res.json(data);
+  } catch (error) {
+    console.error("Get task error:", error.message);
+    res.status(500).json({ message: "Failed to fetch task" });
+  }
+}
 
 
 
@@ -449,6 +357,10 @@ due_date = COALESCE($6, due_date),
           projectId,
         ]
       );
+      await redis.del(
+  `project:${req.params.projectId}:tasks`,
+  `project:${req.params.projectId}:task:${req.params.taskId}`
+);
 
       res.json({
         message: "Task updated successfully",
@@ -542,6 +454,10 @@ router.delete(
          RETURNING id, title`,
         [taskId, projectId]
       );
+      await redis.del(
+  `project:${req.params.projectId}:tasks`,
+  `project:${req.params.projectId}:task:${req.params.taskId}`
+);
 
       res.json({
         message: "Task deleted successfully",

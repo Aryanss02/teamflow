@@ -4,6 +4,8 @@ const pool = require("../config/db");
 const authenticate = require("../middleware/auth.middleware");
 const checkOrganizationMember = require("../middleware/organization.middleware");
 const requireRole = require("../middleware/role.middleware");
+const { getOrSetCache } = require("../utils/cache");
+const redis = require("../config/redis");
 
 const router = express.Router();
 
@@ -40,6 +42,11 @@ router.post(
         ]
       );
 
+      // Invalidate cached projects for this organization
+      await redis.del(
+        `organization:${req.organization.id}:projects`
+      );
+
       res.status(201).json({
         message: "Project created successfully",
         project: result.rows[0],
@@ -63,8 +70,12 @@ router.get(
   checkOrganizationMember,
   async (req, res) => {
     try {
-      const result = await pool.query(
-        `SELECT
+      const organizationId = req.organization.id;
+      const cacheKey = `organization:${organizationId}:projects`;
+
+      const data = await getOrSetCache(cacheKey, 60, async () => {
+        const result = await pool.query(
+          `SELECT
            id,
            organization_id,
            name,
@@ -74,18 +85,20 @@ router.get(
          FROM projects
          WHERE organization_id = $1
          ORDER BY created_at DESC`,
-        [req.organization.id]
-      );
+          [organizationId]
+        );
 
-      res.json({
-        organizationId: req.organization.id,
-        projects: result.rows,
+        return {
+          projects: result.rows,
+        };
       });
+
+      res.json(data);
     } catch (error) {
-      console.error("Get projects error:", error);
+      console.error("Get projects error:", error.message);
 
       res.status(500).json({
-        message: "Server error",
+        message: "Failed to fetch projects",
       });
     }
   }
@@ -100,36 +113,40 @@ router.get(
   checkOrganizationMember,
   async (req, res) => {
     try {
-      const { projectId } = req.params;
+      const organizationId = req.organization.id;
+      const projectId = req.params.projectId;
 
-      const result = await pool.query(
-        `SELECT
-           id,
-           organization_id,
-           name,
-           description,
-           created_by,
-           created_at
-         FROM projects
-         WHERE id = $1
-         AND organization_id = $2`,
-        [projectId, req.organization.id]
-      );
+      const cacheKey = `organization:${organizationId}:project:${projectId}`;
 
-      if (result.rows.length === 0) {
+      const data = await getOrSetCache(cacheKey, 60, async () => {
+        const result = await pool.query(
+          `SELECT *
+           FROM projects
+           WHERE id = $1 AND organization_id = $2`,
+          [projectId, organizationId]
+        );
+
+        if (result.rows.length === 0) {
+          return null;
+        }
+
+        return {
+          project: result.rows[0],
+        };
+      });
+
+      if (!data) {
         return res.status(404).json({
           message: "Project not found",
         });
       }
 
-      res.json({
-        project: result.rows[0],
-      });
+      res.json(data);
     } catch (error) {
-      console.error("Get project error:", error);
+      console.error("Get project error:", error.message);
 
       res.status(500).json({
-        message: "Server error",
+        message: "Failed to fetch project",
       });
     }
   }
@@ -189,6 +206,11 @@ router.patch(
         ]
       );
 
+        await redis.del(
+    `organization:${req.organization.id}:projects`,
+    `organization:${req.organization.id}:project:${req.params.projectId}`
+  );
+
       res.json({
         message: "Project updated successfully",
         project: result.rows[0],
@@ -232,6 +254,11 @@ router.delete(
           message: "Project not found",
         });
       }
+
+      await redis.del(
+  `organization:${req.organization.id}:projects`,
+  `organization:${req.organization.id}:project:${req.params.projectId}`
+);
 
       res.json({
         message: "Project deleted successfully",

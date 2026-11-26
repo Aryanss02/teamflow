@@ -4,8 +4,8 @@ const pool = require("../config/db");
 const authenticate = require("../middleware/auth.middleware");
 const checkOrganizationMember = require("../middleware/organization.middleware");
 const requireRole = require("../middleware/role.middleware");
-
-
+const { getOrSetCache } = require("../utils/cache");
+const redis = require("../config/redis");
 
 
 const router = express.Router();
@@ -27,6 +27,9 @@ router.post("/", authenticate, async (req, res) => {
 
     await client.query("BEGIN");
 
+
+
+
     // Create organization
     const organizationResult = await client.query(
       `INSERT INTO organizations (name, created_by)
@@ -45,6 +48,8 @@ router.post("/", authenticate, async (req, res) => {
     );
 
     await client.query("COMMIT");
+
+    await redis.del(`user:${req.user.id}:organizations`);
 
     res.status(201).json({
       message: "Organization created successfully",
@@ -65,26 +70,35 @@ router.post("/", authenticate, async (req, res) => {
 });
 
 
+
+
+
 router.get("/", authenticate, async (req, res) => {
   try {
-    const result = await pool.query(
-      `SELECT
-        o.id,
-        o.name,
-        o.created_by,
-        o.created_at,
-        m.role
-       FROM organizations o
-       JOIN memberships m
-         ON m.organization_id = o.id
-       WHERE m.user_id = $1
-       ORDER BY o.created_at DESC`,
-      [req.user.id]
-    );
+    const cacheKey = `user:${req.user.id}:organizations`;
 
-    res.json({
-      organizations: result.rows,
+    const data = await getOrSetCache(cacheKey, 60, async () => {
+      const result = await pool.query(
+        `SELECT
+          o.id,
+          o.name,
+          o.created_by,
+          o.created_at,
+          m.role
+         FROM organizations o
+         JOIN memberships m
+           ON m.organization_id = o.id
+         WHERE m.user_id = $1
+         ORDER BY o.created_at DESC`,
+        [req.user.id]
+      );
+
+      return {
+        organizations: result.rows,
+      };
     });
+
+    res.json(data);
   } catch (error) {
     console.error("Get organizations error:", error.message);
 
@@ -98,38 +112,28 @@ router.get("/", authenticate, async (req, res) => {
 
 
 // GET ORGANIZATION
-router.get(
-  "/:organizationId",
-  authenticate,
-  checkOrganizationMember,
-  async (req, res) => {
-    try {
+router.get("/:organizationId", authenticate, checkOrganizationMember, async (req, res) => {
+  try {
+    const organizationId = req.organization.id;
+    const cacheKey = `organization:${organizationId}:details`;
+
+    const data = await getOrSetCache(cacheKey, 60, async () => {
       const result = await pool.query(
         `SELECT id, name, created_by, created_at
          FROM organizations
          WHERE id = $1`,
-        [req.organization.id]
+        [organizationId]
       );
 
-      if (result.rows.length === 0) {
-        return res.status(404).json({
-          message: "Organization not found",
-        });
-      }
+      return { organization: result.rows[0] };
+    });
 
-      res.json({
-        organization: result.rows[0],
-        role: req.organization.role,
-      });
-    } catch (error) {
-      console.error("Get organization error:", error);
-
-      res.status(500).json({
-        message: "Server error",
-      });
-    }
+    res.json(data);
+  } catch (error) {
+    console.error("Get organization error:", error.message);
+    res.status(500).json({ message: "Failed to fetch organization" });
   }
-);
+});
 
 
 
@@ -141,30 +145,26 @@ router.get(
   checkOrganizationMember,
   async (req, res) => {
     try {
-      const result = await pool.query(
-        `SELECT
-           u.id,
-           u.name,
-           u.email,
-           m.role,
-           m.created_at AS joined_at
-         FROM memberships m
-         JOIN users u ON u.id = m.user_id
-         WHERE m.organization_id = $1
-         ORDER BY m.created_at ASC`,
-        [req.organization.id]
-      );
+      const organizationId = req.organization.id;
+      const cacheKey = `organization:${organizationId}:members`;
 
-      res.json({
-        organizationId: req.organization.id,
-        members: result.rows,
+      const data = await getOrSetCache(cacheKey, 60, async () => {
+        const result = await pool.query(
+          `SELECT u.id, u.name, u.email, m.role, m.created_at
+           FROM memberships m
+           JOIN users u ON u.id = m.user_id
+           WHERE m.organization_id = $1
+           ORDER BY m.created_at ASC`,
+          [organizationId]
+        );
+
+        return { members: result.rows };
       });
+
+      res.json(data);
     } catch (error) {
-      console.error("Get members error:", error);
-
-      res.status(500).json({
-        message: "Server error",
-      });
+      console.error("Get members error:", error.message);
+      res.status(500).json({ message: "Failed to fetch members" });
     }
   }
 );
@@ -238,6 +238,11 @@ router.post(
          VALUES ($1, $2, 'MEMBER')`,
         [user.id, req.organization.id]
       );
+
+     await redis.del(
+  `organization:${req.organization.id}:members`,
+  `user:${user.id}:organizations`
+);
 
       res.status(201).json({
         message: "Member added successfully",
@@ -314,6 +319,10 @@ router.patch(
          RETURNING role`,
         [role, userId, req.organization.id]
       );
+      await redis.del(
+  `organization:${req.organization.id}:members`,
+  `user:${userId}:organizations`
+);
 
       res.json({
         message: "Member role updated successfully",
@@ -406,6 +415,11 @@ router.delete(
          AND organization_id = $2`,
         [userId, req.organization.id]
       );
+
+     await redis.del(
+  `organization:${req.organization.id}:members`,
+  `user:${userId}:organizations`
+);
 
       res.json({
         message: "Member removed successfully",
