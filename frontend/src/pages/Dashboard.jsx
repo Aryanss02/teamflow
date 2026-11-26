@@ -569,18 +569,16 @@ function Dashboard() {
             </div>
 
             <button
+              type="button"
               onClick={() => {
-                if (!organization) {
-                  setShowCreateOrganization(true);
-                  return;
-                }
-
-                navigate("/projects");
+                setOrganizationMenuOpen(false);
+                setOrganizationName("");
+                setShowCreateOrganization(true);
               }}
-              className="flex w-fit items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-indigo-200 transition hover:bg-indigo-700"
+              className="w-full rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-indigo-200 transition hover:bg-indigo-700 sm:w-auto"
             >
-              <Icon name="plus" size={18} />
-              {organization ? "New project" : "Create workspace"}
+              {/* <Icon name="plus" size={16} /> */}
+              Create new workspace
             </button>
           </div>
 
@@ -613,30 +611,9 @@ function Dashboard() {
             </div>
 
             {/* Tasks */}
-            <div className="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm font-medium text-slate-500">
-                    Total tasks
-                  </p>
-
-                  <p className="mt-2 text-3xl font-bold tracking-tight text-slate-950">
-                    {organization ? "—" : "—"}
-                  </p>
-                </div>
-
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                  <Icon name="tasks" size={19} />
-                </div>
-              </div>
-
-              <p className="mt-4 text-xs text-slate-400">
-                Task data coming with project view
-              </p>
-            </div>
 
             {/* Completed */}
-            <div className="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            {/* <div className="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-sm font-medium text-slate-500">
@@ -656,7 +633,7 @@ function Dashboard() {
               <p className="mt-4 text-xs text-slate-400">
                 Completion metrics coming soon
               </p>
-            </div>
+            </div> */}
           </div>
 
           {/* ================= PROJECTS ================= */}
