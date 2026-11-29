@@ -387,19 +387,18 @@ router.delete(
         });
       }
 
-      // OWNER can remove anyone except OWNER
+          // OWNER can remove anyone except OWNER
       if (req.organization.role === "OWNER") {
         // allowed
       }
 
-      // ADMIN can only remove MEMBER
-      else if (
-        req.organization.role === "ADMIN" &&
-        targetMember.role !== "MEMBER"
-      ) {
-        return res.status(403).json({
-          message: "Admins can only remove members",
-        });
+      // ADMIN can remove MEMBER only
+      else if (req.organization.role === "ADMIN") {
+        if (targetMember.role !== "MEMBER") {
+          return res.status(403).json({
+            message: "Admins can only remove members",
+          });
+        }
       }
 
       // MEMBER cannot remove anyone
