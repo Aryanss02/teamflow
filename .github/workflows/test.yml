@@ -2,9 +2,11 @@ name: TeamFlow CI/CD
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   pull_request:
-    branches: [main]
+    branches:
+      - main
 
 jobs:
   test:
@@ -45,7 +47,7 @@ jobs:
           COMMAND_ID=$(aws ssm send-command \
             --instance-ids i-0cfa0268be93c5d9c \
             --document-name "AWS-RunShellScript" \
-            --parameters '{"commands":["cd ~/teamflow && git pull origin main && docker compose up -d --build api"]}' \
+            --parameters '{"commands":["cd /home/ec2-user/teamflow && git pull origin main && docker compose up -d --build api"]}' \
             --comment "TeamFlow deployment Server-1" \
             --query "Command.CommandId" \
             --output text)
@@ -65,7 +67,7 @@ jobs:
           COMMAND_ID=$(aws ssm send-command \
             --instance-ids i-034989de7f360b04e \
             --document-name "AWS-RunShellScript" \
-            --parameters '{"commands":["cd ~/teamflow && git pull origin main && docker compose -f docker-compose.server2.yml up -d --build api"]}' \
+            --parameters '{"commands":["cd /home/ec2-user/teamflow && git pull origin main && docker compose -f docker-compose.server2.yml up -d --build api"]}' \
             --comment "TeamFlow deployment Server-2" \
             --query "Command.CommandId" \
             --output text)
