@@ -79,7 +79,7 @@ jobs:
           COMMAND_ID=$(aws ssm send-command \
             --instance-ids i-034989de7f360b04e \
             --document-name "AWS-RunShellScript" \
-            --parameters '{"commands":["cd /home/ec2-user/teamflow && git -c safe.directory=/home/ec2-user/teamflow pull origin main && docker compose -f docker-compose.server2.yml up -d --build api"]}' \
+            --parameters '{"commands":["cd /home/ec2-user/teamflow","git -c safe.directory=/home/ec2-user/teamflow pull origin main","/usr/local/bin/docker-compose -f docker-compose.server2.yml up -d --build api"]}' \
             --comment "TeamFlow deployment Server-2" \
             --query "Command.CommandId" \
             --output text)
