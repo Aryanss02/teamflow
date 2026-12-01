@@ -23,7 +23,7 @@ function Login() {
   // Fill demo account credentials
   const handleUseDemo = () => {
     setFormData({
-      email: "aryan@gmail.com",
+      email: "aryank@gmail.com",
       password: "aryan123",
     });
 
@@ -169,7 +169,7 @@ function Login() {
                 </p>
 
                 <p className="text-xs font-medium text-slate-700">
-                  aryan@gmail.com
+                  aryank@gmail.com
                 </p>
               </div>
 
