@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "https://teamflow-backend-sbbu.onrender.com/api",
+  baseURL: "http://teamflow-alb-1275832466.ap-southeast-2.elb.amazonaws.com",
   headers: {
     "Content-Type": "application/json",
   },
