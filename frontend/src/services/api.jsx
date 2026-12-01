@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "http://teamflow-alb-1275832466.ap-southeast-2.elb.amazonaws.com/api",
+  baseURL: "https://api.ghhyjv.com/api",
   headers: {
     "Content-Type": "application/json",
   },
@@ -18,4 +18,5 @@ api.interceptors.request.use((config) => {
 });
 
 export default api;
+
 
