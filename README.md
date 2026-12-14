@@ -2,8 +2,8 @@
 
 **TeamFlow** is a full-stack project management platform built to help teams manage organizations, projects, tasks, team members and AI-powered workflows. It features a Docker-based backend infrastructure, Redis caching, AWS deployment, CI/CD automation and role-based access control.
 
-🌐 **Live Demo:** [https://www.ghhyjv.com](https://www.ghhyjv.com)  
-🔗 **API:** [https://api.ghhyjv.com](https://api.ghhyjv.com)  
+🌐 **Live Demo:** [https://www.teamflowii.com](https://www.teamflowii.com)  
+🔗 **API:** [https://api.teamflowii.com](https://api.teamflowii.com)  
 📂 **GitHub:** [Repository](https://github.com/Aryanss02/teamflow)
 
 ---
@@ -70,7 +70,7 @@ API performance was measured using ApacheBench under concurrent request workload
 | Metric                 | Result              |
 | ---------------------- | ------------------- |
 | Concurrent connections | 50                  |
-| Throughput             | 2,400+ requests/sec |
+| Throughput             | 3,400+ requests/sec |
 | P99 latency            | 65–82 ms            |
 | Backend instances      | 2 EC2 instances     |
 
